@@ -222,97 +222,34 @@ if year_2026_start <= year_2026_end:
 else:
     default_date_range = (min_date, max_date)
 
-# Streamlit 기본 date_input은 달력을 항상 펼칠 수 없으므로,
-# 사이드바에 상시 표시되는 월간 달력을 직접 구성
-if "calendar_start" not in st.session_state:
-    st.session_state.calendar_start = default_date_range[0]
-if "calendar_end" not in st.session_state:
-    st.session_state.calendar_end = default_date_range[1]
-if "calendar_month" not in st.session_state:
-    st.session_state.calendar_month = pd.Timestamp(default_date_range[0]).replace(day=1).date()
-if "calendar_selecting_end" not in st.session_state:
-    st.session_state.calendar_selecting_end = False
-
+# Streamlit 기본 날짜 입력 위젯: 달력 선택 또는 날짜 직접 입력 지원
 st.sidebar.markdown("### 📅 운행일자 선택")
-st.sidebar.caption(
-    f"선택 기간: {st.session_state.calendar_start:%Y-%m-%d} ~ "
-    f"{st.session_state.calendar_end:%Y-%m-%d}"
+selected_date_range = st.sidebar.date_input(
+    "조회 기간",
+    value=default_date_range,
+    min_value=min_date,
+    max_value=max_date,
+    format="YYYY-MM-DD",
+    help="달력에서 날짜를 선택하거나 YYYY-MM-DD 형식으로 직접 입력하세요.",
+    key="operation_date_range",
 )
 
-nav_left, nav_title, nav_right = st.sidebar.columns([1, 3, 1])
-with nav_left:
-    if st.button("◀", key="calendar_prev", use_container_width=True):
-        m = pd.Timestamp(st.session_state.calendar_month) - pd.DateOffset(months=1)
-        st.session_state.calendar_month = m.date().replace(day=1)
-        st.rerun()
-with nav_title:
-    st.markdown(
-        f"<div style='text-align:center;padding-top:7px;font-weight:700;'>"
-        f"{st.session_state.calendar_month:%Y년 %m월}</div>",
-        unsafe_allow_html=True
-    )
-with nav_right:
-    if st.button("▶", key="calendar_next", use_container_width=True):
-        m = pd.Timestamp(st.session_state.calendar_month) + pd.DateOffset(months=1)
-        st.session_state.calendar_month = m.date().replace(day=1)
-        st.rerun()
-
-calendar_month = pd.Timestamp(st.session_state.calendar_month)
-month_start = calendar_month.replace(day=1)
-month_end = (month_start + pd.offsets.MonthEnd(0)).date()
-calendar_start_weekday = month_start.weekday()
-days_in_month = month_end.day
-
-weekday_headers = st.sidebar.columns(7, gap="small")
-for col, day_name in zip(weekday_headers, ["월", "화", "수", "목", "금", "토", "일"]):
-    col.markdown(
-        f"<div style='text-align:center;font-size:11px;font-weight:700;color:#668096;'>{day_name}</div>",
-        unsafe_allow_html=True
-    )
-
-calendar_cells = [None] * calendar_start_weekday + [
-    month_start.date() + pd.Timedelta(days=i) for i in range(days_in_month)
-]
-while len(calendar_cells) % 7:
-    calendar_cells.append(None)
-
-for week_idx in range(len(calendar_cells) // 7):
-    week_cols = st.sidebar.columns(7, gap="small")
-    for day_idx in range(7):
-        day = calendar_cells[week_idx * 7 + day_idx]
-        with week_cols[day_idx]:
-            if day is None or day < min_date or day > max_date:
-                st.markdown("<div style='height:29px'></div>", unsafe_allow_html=True)
-            else:
-                in_range = st.session_state.calendar_start <= day <= st.session_state.calendar_end
-                label = f"●{day.day}" if in_range else str(day.day)
-                if st.button(
-                    label, key=f"calendar_day_{day.isoformat()}",
-                    use_container_width=True,
-                    type="primary" if in_range else "secondary"
-                ):
-                    if not st.session_state.calendar_selecting_end:
-                        st.session_state.calendar_start = day
-                        st.session_state.calendar_end = day
-                        st.session_state.calendar_selecting_end = True
-                    else:
-                        first = st.session_state.calendar_start
-                        st.session_state.calendar_start = min(first, day)
-                        st.session_state.calendar_end = max(first, day)
-                        st.session_state.calendar_selecting_end = False
-                    st.rerun()
-
-if st.session_state.calendar_selecting_end:
-    st.sidebar.caption("종료 날짜를 달력에서 선택하세요.")
+# 날짜 범위가 완성되지 않은 경우(시작일만 선택한 상태 포함) 시작일을 기준으로 조회
+if isinstance(selected_date_range, (tuple, list)):
+    if len(selected_date_range) == 2:
+        start_date, end_date = selected_date_range
+    elif len(selected_date_range) == 1:
+        start_date = end_date = selected_date_range[0]
+    else:
+        start_date, end_date = default_date_range
 else:
-    if st.sidebar.button("날짜 선택 초기화", key="calendar_reset"):
-        st.session_state.calendar_start = default_date_range[0]
-        st.session_state.calendar_end = default_date_range[1]
-        st.session_state.calendar_selecting_end = False
-        st.rerun()
+    start_date = end_date = selected_date_range
 
-start_date = st.session_state.calendar_start
-end_date = st.session_state.calendar_end
+if start_date is None or end_date is None:
+    start_date, end_date = default_date_range
+
+# 날짜 입력 순서가 뒤바뀐 경우에도 올바른 기간으로 정렬
+start_date, end_date = min(start_date, end_date), max(start_date, end_date)
 
 if not selected_stations:
     st.warning("사이드바에서 역명을 한 개 이상 선택해 주세요.")
