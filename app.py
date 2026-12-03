@@ -173,16 +173,25 @@ section[data-testid="stSidebar"] div[data-testid="stCheckbox"] > label {
     min-height: 30px !important;
     padding: 3px 7px !important;
     margin: 0 !important;
-    border: 1px solid #D7E6F2 !important;
-    border-radius: 8px !important;
-    background: #FFFFFF !important;
-    transition: background .15s ease, border-color .15s ease;
+    border: 1px solid #E8DCEB !important;
+    border-radius: 10px !important;
+    background: linear-gradient(135deg, #FFF9FC 0%, #F5F0FF 100%) !important;
+    box-shadow: 0 1px 4px rgba(176, 150, 190, .10);
+    transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+section[data-testid="stSidebar"] div[data-testid="stCheckbox"] > label:hover {
+    background: linear-gradient(135deg, #FCEAF2 0%, #EDE7FF 100%) !important;
+    border-color: #D8BFD9 !important;
 }
 section[data-testid="stSidebar"] div[data-testid="stCheckbox"]:has(input:checked) > label {
-    background: #D9ECF8 !important;
-    border: 1px solid #83BDE0 !important;
-    color: #244E6A !important;
+    background: linear-gradient(135deg, #DDF3EA 0%, #E8E0FA 100%) !important;
+    border: 1px solid #B8D9CE !important;
+    color: #465B62 !important;
     font-weight: 700 !important;
+    box-shadow: 0 2px 7px rgba(150, 184, 173, .18);
+}
+section[data-testid="stSidebar"] div[data-testid="stCheckbox"] input {
+    accent-color: #A8CFC1;
 }
 section[data-testid="stSidebar"] div[data-testid="stCheckbox"] label p {
     font-size: 13px !important;
@@ -524,9 +533,12 @@ with tab3:
     )
     fig.update_layout(
         plot_bgcolor="white", paper_bgcolor="rgba(0,0,0,0)",
-        legend_title_text="", xaxis_tickangle=-35
+        legend_title_text=""
     )
-    fig.update_xaxes(tickformat="%Y-%m-%d")
+    # 첫 번째 패싯(승차인원)은 날짜 라벨을 수평(0도)으로 표시
+    fig.update_xaxes(tickformat="%Y-%m-%d", tickangle=0, row=1, col=1)
+    # 두 번째 패싯(하차인원)은 기존 기울기를 유지
+    fig.update_xaxes(tickformat="%Y-%m-%d", tickangle=-35, row=1, col=2)
     st.plotly_chart(fig, use_container_width=True)
     st.download_button(
         "📥 일별 승하차 분석 Excel 다운로드",
